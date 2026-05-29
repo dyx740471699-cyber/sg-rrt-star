@@ -1,0 +1,69 @@
+{
+  "Map1_SimpleWarehouse": {
+    "RRT*": [
+      {
+        "pair_idx": 0,
+        "seed": 0,
+        "success": false,
+        "time_to_first": 0,
+        "time_total": 0.727562799999987,
+        "path_cost": Infinity,
+        "nodes_explored": 262,
+        "nodes_effective": 0,
+        "smoothness": 0
+      }
+    ],
+    "RRT*-Connect": [
+      {
+        "pair_idx": 0,
+        "seed": 0,
+        "success": true,
+        "time_to_first": 0.037873700000034205,
+        "time_total": 0.40911550000004127,
+        "path_cost": 924.8184700171337,
+        "nodes_explored": 264,
+        "nodes_effective": 6,
+        "smoothness": 0.04120560706937947
+      }
+    ],
+    "Informed-RRT*": [
+      {
+        "pair_idx": 0,
+        "seed": 0,
+        "success": false,
+        "time_to_first": 0,
+        "time_total": 0.6918461999999863,
+        "path_cost": Infinity,
+        "nodes_explored": 262,
+        "nodes_effective": 0,
+        "smoothness": 0
+      }
+    ],
+    "Informed RRT*-Connect": [
+      {
+        "pair_idx": 0,
+        "seed": 0,
+        "success": true,
+        "time_to_first": 0.03410120000000916,
+        "time_total": 0.1505098000000089,
+        "path_cost": 930.7914057307945,
+        "nodes_explored": 184,
+        "nodes_effective": 5,
+        "smoothness": 0.03893437893647048
+      }
+    ],
+    "SG-RRT* (Ours)": [
+      {
+        "pair_idx": 0,
+        "seed": 0,
+        "success": false,
+        "time_to_first": 0,
+        "time_total": 1.768719200000021,
+        "path_cost": Infinity,
+        "nodes_explored": 349,
+        "nodes_effective": 0,
+        "smoothness": 0
+      }
+    ]
+  }
+}

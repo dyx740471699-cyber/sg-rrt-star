@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.zip
+experiment*.log
+*.aux *.log *.out *.toc *.blg *.bbl
+result_*.json

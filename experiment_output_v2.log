@@ -1,0 +1,13 @@
+Experiment started at 2026-05-28 16:38:00
+Config: 5 maps x 5 algs x 5 pairs x 3 seeds = 375 runs
+
+============================================================
+Map: Map1_SimpleWarehouse  (Open space with storage rack rows forming parallel corridors)
+============================================================
+  RRT*                     : xvvvvvxxxvvvvx
+    [15/375 ETA=68min]v  10/15 T1=3.97s
+  RRT*-Connect             : vvvvvvvvvvvvvv
+    [30/375 ETA=77min]v  15/15 T1=0.05s
+  Informed-RRT*            : xvvvvvxxxC:\Users\ASUS\Desktop\бшнд\code\planners.py:462: RuntimeWarning: invalid value encountered in sqrt
+  r2 = np.sqrt(c_best**2 - c_min**2) / 2.0
+vv

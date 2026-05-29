@@ -1,0 +1,44 @@
+\begin{table*}[t]
+\centering
+\caption{Main Results (Mean $\pm$ Std across 15 runs per map)}
+\label{tab:main_results}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Algorithm & $T_{\mathrm{first}}$ (s) & $C_{\mathrm{best}}$ & Success & Smoothness (rad) & $\eta_{\mathrm{sample}}$ & $t_{\mathrm{seg}}$ (ms) \\
+\midrule
+\multicolumn{7}{c}{\textbf{Map 1 SimpleWarehouse}} \\
+\midrule
+RRT* & 3.90 $\pm$ 2.31 & 601.2 $\pm$ 136.9 & 10/15 & 0.013 $\pm$ 0.004 & 0.0015 $\pm$ 0.0006 & --- \\
+RRT*-Connect & 0.05 $\pm$ 0.03 & 711.5 $\pm$ 176.3 & 15/15 & 0.036 $\pm$ 0.005 & 0.0047 $\pm$ 0.0026 & --- \\
+Informed-RRT* & 3.88 $\pm$ 2.27 & 597.8 $\pm$ 144.8 & 10/15 & 0.014 $\pm$ 0.006 & 0.0020 $\pm$ 0.0011 & --- \\
+Informed RRT*-Connect & 0.05 $\pm$ 0.03 & 714.2 $\pm$ 186.2 & 15/15 & 0.035 $\pm$ 0.004 & 0.0081 $\pm$ 0.0060 & --- \\
+\textbf{SG-RRT*} & 4.07 $\pm$ 2.48 & 605.2 $\pm$ 145.0 & 10/15 & 0.012 $\pm$ 0.005 & 0.0014 $\pm$ 0.0013 & 37.0 \\
+\midrule
+\multicolumn{7}{c}{\textbf{Map 2 ManufacturingCell}} \\
+\midrule
+RRT* & 3.78 $\pm$ 2.12 & 604.9 $\pm$ 117.1 & 15/15 & 0.015 $\pm$ 0.004 & 0.0017 $\pm$ 0.0008 & --- \\
+RRT*-Connect & 0.05 $\pm$ 0.02 & 662.2 $\pm$ 112.7 & 15/15 & 0.038 $\pm$ 0.005 & 0.0034 $\pm$ 0.0013 & --- \\
+Informed-RRT* & 4.97 $\pm$ 2.98 & 599.8 $\pm$ 126.9 & 15/15 & 0.012 $\pm$ 0.004 & 0.0017 $\pm$ 0.0012 & --- \\
+Informed RRT*-Connect & 0.04 $\pm$ 0.01 & 661.8 $\pm$ 114.7 & 15/15 & 0.036 $\pm$ 0.005 & 0.0065 $\pm$ 0.0024 & --- \\
+\textbf{SG-RRT*} & 3.95 $\pm$ 2.53 & 617.3 $\pm$ 115.1 & 15/15 & 0.013 $\pm$ 0.003 & 0.0007 $\pm$ 0.0003 & 37.0 \\
+\midrule
+\multicolumn{7}{c}{\textbf{Map 3 MultiRoomFactory}} \\
+\midrule
+RRT* & 3.10 $\pm$ 3.99 & 538.0 $\pm$ 143.3 & 12/15 & 0.013 $\pm$ 0.003 & 0.0016 $\pm$ 0.0012 & --- \\
+RRT*-Connect & 0.04 $\pm$ 0.01 & 590.5 $\pm$ 146.8 & 12/15 & 0.035 $\pm$ 0.006 & 0.0028 $\pm$ 0.0016 & --- \\
+Informed-RRT* & 3.26 $\pm$ 3.87 & 526.8 $\pm$ 158.4 & 12/15 & 0.011 $\pm$ 0.005 & 0.0024 $\pm$ 0.0013 & --- \\
+Informed RRT*-Connect & 0.04 $\pm$ 0.01 & 586.4 $\pm$ 142.1 & 12/15 & 0.034 $\pm$ 0.006 & 0.0049 $\pm$ 0.0023 & --- \\
+\textbf{SG-RRT*} & 3.15 $\pm$ 3.79 & 547.1 $\pm$ 137.9 & 12/15 & 0.014 $\pm$ 0.004 & 0.0010 $\pm$ 0.0006 & 37.0 \\
+\midrule
+\multicolumn{7}{c}{\textbf{Map 4 RestrictedZonePlant}} \\
+\midrule
+RRT* & 4.85 $\pm$ 3.67 & 620.1 $\pm$ 105.6 & 15/15 & 0.012 $\pm$ 0.003 & 0.0016 $\pm$ 0.0008 & --- \\
+RRT*-Connect & 0.07 $\pm$ 0.03 & 690.9 $\pm$ 114.1 & 15/15 & 0.037 $\pm$ 0.004 & 0.0045 $\pm$ 0.0019 & --- \\
+Informed-RRT* & 4.36 $\pm$ 3.33 & 608.4 $\pm$ 124.6 & 15/15 & 0.011 $\pm$ 0.003 & 0.0019 $\pm$ 0.0012 & --- \\
+Informed RRT*-Connect & 0.06 $\pm$ 0.04 & 684.5 $\pm$ 123.7 & 15/15 & 0.037 $\pm$ 0.003 & 0.0058 $\pm$ 0.0033 & --- \\
+\textbf{SG-RRT*} & 2.93 $\pm$ 2.22 & 620.8 $\pm$ 109.3 & 15/15 & 0.012 $\pm$ 0.003 & 0.0010 $\pm$ 0.0005 & 37.0 \\
+\midrule
+\bottomrule
+\end{tabular}
+\end{table*}
