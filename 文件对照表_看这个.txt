@@ -1,0 +1,31 @@
+========================================
+  论文文件夹 - 文件对照表
+========================================
+
+📄 paper_honest_v2.md       →  论文英文原稿（Markdown格式）
+📄 paper_chinese.md          →  论文中文版
+📄 paper_final.docx          →  论文Word文档
+📄 paper_tase_v2.pdf         →  论文IEEE双栏PDF（投稿用）
+📄 paper_tase_final.pdf      →  同上（备份）
+
+🚀 run_all.py                →  一键运行脚本
+📦 requirements.txt          →  Python依赖清单
+
+📋 Final_Bibliography.md     →  参考文献清单（22篇）
+📋 Critical_Comparison.md    →  与竞争对手论文的对比分析
+📋 reviewer_anticipation.md  →  模拟审稿人可能问的10个问题
+📋 README.md                 →  项目说明（英文）
+📋 README_FINAL.txt          →  项目完成报告
+📋 PIPELINE_REPORT.txt       →  实验管线运行日志
+
+📁 code/                     →  全部Python源代码
+📁 latex/                    →  LaTeX排版源码
+📁 results/                  →  实验数据 + 图表
+📁 drafts/                   →  历史草稿（不用管）
+
+========================================
+  对Claude说：
+  "打开 paper_honest_v2.md 修改Abstract"
+  "运行 python run_all.py --skip-exp"
+  "编译 latex/paper_tase.tex"
+========================================

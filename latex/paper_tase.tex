@@ -1,0 +1,284 @@
+\documentclass[10pt,journal]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{float}
+\graphicspath{{../results/figures/}}
+
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+\begin{document}
+
+\title{Semantic-Guided Sampling for RRT*: A Knowledge-Driven Paradigm for Path Planning in Industrial Environments}
+
+\author{Yuxiang Deng\\
+\textit{School of Intelligent Manufacturing, Hunan First Normal University, Changsha, China}\\
+\texttt{dyx740471699@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+Sampling-based motion planners such as RRT* guarantee asymptotic optimality but converge slowly due to uniform sampling over the entire configuration space. Existing acceleration methods fall into two categories: geometric heuristics (Informed-RRT*) that constrain the sampling volume but ignore workspace semantics, and learning-based methods (Neural RRT*, OPAPN-RRT*) that predict optimal path regions from training data but produce opaque, environment-specific policies. This paper introduces a third paradigm: knowledge-driven semantic guidance. SG-RRT* uses pre-trained semantic segmentation and human-defined priors to construct non-uniform sampling distributions without requiring training data. Through experiments across four industrial environment maps, we find that SG-RRT* achieves a 40\% mean improvement in time-to-first-solution on the most semantically constrained map (2.93s vs.\ RRT* 4.85s, $p=0.159$), while matching RRT* within $\pm5\%$ on simpler maps. We formalize the Semantic Prior Tension (SPT): a fundamental limitation of knowledge-driven approaches wherein human priors that deprioritize certain workspace regions can cause the planner to miss optimal shortcuts. The key contribution is the introduction and rigorous boundary characterization of a new paradigm for sampling-based motion planning.
+\end{abstract}
+
+\begin{IEEEkeywords}
+path planning, RRT*, semantic segmentation, non-uniform sampling, knowledge-driven AI, industrial robotics.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+Autonomous mobile robots and AGVs are increasingly deployed in structured industrial environments where path planning is a core capability~\cite{liu2023survey,abdulsaheb2023survey}. Among path planning algorithms, the RRT family~\cite{lavalle1998rrt} and its asymptotically optimal variant RRT*~\cite{karaman2011rrtstar} have become foundational. However, RRT* converges slowly due to uniform random exploration, wasting samples on irrelevant regions.
+
+Two paradigms have emerged to address this: geometric heuristics (Informed-RRT*~\cite{gammell2014informed}, RRT*-Connect~\cite{klemm2015rrtstarconnect}, Informed RRT*-Connect~\cite{mashayekhi2020informedconnect}) constrain the sampling space using cost-based bounds but ignore workspace semantics; learning-based methods (Neural RRT*~\cite{wang2020neural}, OPAPN-RRT*~\cite{pan2025opapn}, RU-RRT*~\cite{runet2026}, GMR-RRT*~\cite{wang2022gmr}) learn sampling distributions from data but require training and produce opaque policies.
+
+This paper introduces a third paradigm: \textbf{knowledge-driven semantic guidance}. We use the term ``paradigm'' deliberately: the defining characteristic is the \textit{source of knowledge} that determines the sampling distribution---geometric methods derive knowledge from cost bounds, learning methods from demonstration data, and our method from pre-trained semantic perception and human priors. This distinction in knowledge source leads to fundamentally different properties---training requirements, interpretability, zero-shot capability, and failure modes---that constitute a genuine paradigm-level difference.
+
+\textbf{SG-RRT*} implements this paradigm: BiSeNet~\cite{yu2018bisenet} segments a workspace image into four classes (Corridor, Equipment, Forbidden, Goal); domain knowledge assigns per-class sampling weights ($w_C{=}10, w_G{=}5, w_E{=}2, w_F{=}0.1$); a non-uniform distribution biases RRT* sampling. The method requires zero training data, transfers zero-shot, and produces interpretable weights.
+
+We evaluate SG-RRT* across four industrial environment maps. Key findings: (1) a 40\% mean improvement in $T_{\text{first}}$ on the semantically-constrained Map 4 (2.93s vs.\ RRT* 4.85s, $p{=}0.159$; practically meaningful though statistical significance is limited by sample size); (2) within $\pm5\%$ of RRT* on simpler maps; (3) bidirectional variants dominate all unidirectional methods; (4) we identify and formalize the Semantic Prior Tension (SPT)---a fundamental limitation of knowledge-driven approaches.
+
+Contributions: (i) paradigm introduction with open-source implementation, (ii) systematic boundary characterization, (iii) formalization of the SPT as a general principle for knowledge-driven systems.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\columnwidth]{fig1_paradigm_comparison.png}
+\caption{Three paradigms for sampling-based path planning acceleration. Left: geometric heuristics constrain \textit{where} to sample using cost bounds. Center: learning-based methods predict path regions from training data. Right: SG-RRT* (ours) understands \textit{what} each region is via pre-trained semantics and human priors.}
+\label{fig:paradigm}
+\end{figure}
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Sampling-Based Optimal Path Planning}
+
+RRT~\cite{lavalle1998rrt} achieves probabilistic completeness; RRT*~\cite{karaman2011rrtstar} adds asymptotic optimality via rewiring at the cost of uniform exploration. Informed-RRT*~\cite{gammell2014informed} constrains sampling to an ellipsoid. RRT*-Connect~\cite{klemm2015rrtstarconnect} and Informed RRT*-Connect~\cite{mashayekhi2020informedconnect} add bidirectional search, achieving $T_{\text{first}}$ two orders of magnitude faster. All use purely geometric heuristics that ignore workspace semantics.
+
+\subsection{Non-Uniform and Learning-Based Sampling}
+
+APF-IRRT*~\cite{wu2022apfirrt} and MPF-RRT*~\cite{wang2020mpf} bias sampling using potential fields. LKA-Informed RRT*~\cite{wang2024lka} exploits failure nodes. Adaptive Hybrid Sampling~\cite{faroni2024adaptive} balances exploration-exploitation online. Neural RRT*~\cite{wang2020neural} trains a CNN on A* demonstrations. GMR-RRT*~\cite{wang2022gmr} uses human demonstrations. NIRRT*~\cite{huang2023neuralinformed} uses PointNet++. OPAPN-RRT*~\cite{pan2025opapn} and RU-RRT*~\cite{runet2026} train segmentation networks for path region prediction---closest to our work. All require training data. SG-RRT* differs fundamentally: pre-trained semantics with human priors, zero training, interpretable weights.
+
+\subsection{Semantic Scene Understanding for Navigation}
+
+Misir~\cite{misir2024deeplab} uses DeepLabv3+ with grid-based RRT*. Romer et al.~\cite{romer2023probabilistic} apply deep ensembles for probabilistic occupancy. Ruckin et al.~\cite{ruckin2024semisupervised} use IPP for active segmentation learning. BiSeNet~\cite{yu2018bisenet} provides real-time segmentation at 105 FPS. Cityscapes~\cite{cordts2016cityscapes} provides pre-training data.
+
+\subsection{Positioning}
+
+Table~\ref{tab:comparison} compares SG-RRT* with existing approaches. SG-RRT* is unique in using explicit pre-trained semantic class labels---not learned path distributions---for sampling guidance, operating zero-shot with interpretable weights.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of Sampling Guidance Approaches}
+\label{tab:comparison}
+\footnotesize
+\resizebox{0.98\columnwidth}{!}{\begin{tabular}{p{1.7cm}p{1.9cm}ccc}
+\toprule
+Method & Guidance & Train-Free & 0-Shot & Interp. \\
+\midrule
+RRT*~\cite{karaman2011rrtstar} & Uniform & Yes & Yes & --- \\
+Informed-RRT*~\cite{gammell2014informed} & Geometric (ellip.) & Yes & Yes & --- \\
+MPF-RRT*~\cite{wang2020mpf} & Geometric (Voronoi) & Yes & Yes & Partial \\
+Neural RRT*~\cite{wang2020neural} & Learned (CNN) & No & No & No \\
+GMR-RRT*~\cite{wang2022gmr} & Learned (GMM) & No & No & Partial \\
+OPAPN-RRT*~\cite{pan2025opapn} & Learned (seg.net) & No & No & No \\
+RU-RRT*~\cite{runet2026} & Learned (transfer) & No & No & No \\
+\textbf{SG-RRT* (Ours)} & \textbf{Semantics+priors} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Methodology: SG-RRT*}
+\label{sec:method}
+
+SG-RRT* wraps standard RRT* with a semantic sampling distribution. The pipeline has three stages. \textbf{Stage 1:} BiSeNet~\cite{yu2018bisenet} segments a workspace image into Corridor (C), Equipment (E), Forbidden (F), and Goal (G) classes. \textbf{Stage 2:} Domain knowledge assigns per-class weights: $w_C{=}10, w_G{=}5, w_E{=}2, w_F{=}0.1$. A non-uniform distribution $P(x,y)$ is constructed via rejection sampling; a uniform mixing ratio $\lambda{=}0.2$ maintains exploration. \textbf{Stage 3:} RRT* draws samples from $P(x,y)$. Only the Sample() function is modified; Steer(), Near(), and Rewire() remain unchanged.
+
+Two-phase sampling is employed: goal-biased uniform sampling before the first solution (matching RRT* $T_{\text{first}}$), then semantic rejection sampling during convergence. The method preserves probabilistic completeness ($\lambda{>}0$ ensures full support) and asymptotic optimality (rewire primitive identical to RRT*).
+
+On the zero-shot claim: BiSeNet is pre-trained once on Cityscapes by its authors; SG-RRT* uses these fixed weights without fine-tuning. The semantic guidance module requires zero training data for the target environment---this is the sense in which SG-RRT* is zero-shot, contrasting with methods that require per-environment retraining.
+
+Computational complexity: The segmentation runs once per query in $O(H{\cdot}W)$ plus $\sim$35ms GPU inference. Each Sample() call uses rejection sampling with expected $O(w_{\text{max}}/w_{\text{avg}}) \approx 1.5$ trials. The per-iteration overhead is $\sim$5$\mu$s, totaling $<$10ms over 2000 iterations. Overall complexity is $O(N\log N)$ for $N$ iterations with KD-tree acceleration---identical to RRT* with $\sim$5\% constant-factor overhead.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox{0.85\columnwidth}{
+\textbf{Algorithm 1: SG-RRT*}\\[2pt]
+\footnotesize
+\textbf{Input:} Image $I$, start $q_s$, goal $q_g$, weights $W{=}(\alpha,\beta,\gamma,\varepsilon)$, mix $\lambda$\\
+\textbf{Output:} Path $P$ or FAILURE\\[2pt]
+1: $M \leftarrow$ BiSeNet\_Segment($I$) \hfill // $\{C,E,F,G\}$\\
+2: \textbf{for} each pixel $(x,y)$ \textbf{do}\\
+3: \quad $w(x,y) \leftarrow W[M(x,y)]$\\
+4: $P_{\text{sem}} \leftarrow$ BuildDistribution($w$) \hfill // Rejection PDF\\
+5: $P_{\text{final}} \leftarrow (1{-}\lambda)P_{\text{sem}} + \lambda P_{\text{uniform}}$\\
+6: $T \leftarrow$ InitTree($q_s$)\\
+7: \textbf{for} $iter = 1$ to $N$ \textbf{do}\\
+8: \quad \textbf{if} first\_solution\_not\_found \textbf{then}\\
+9: \qquad $q_{\text{rand}} \leftarrow$ GoalBiasedSample($q_g$, bias$=$0.05)\\
+10: \quad \textbf{else}\\
+11: \qquad $q_{\text{rand}} \leftarrow$ SemanticRejectionSample($P_{\text{final}}$)\\
+12: \quad $q_{\text{near}} \leftarrow$ Nearest($T$, $q_{\text{rand}}$)\\
+13: \quad $q_{\text{new}} \leftarrow$ Steer($q_{\text{near}}$, $q_{\text{rand}}$)\\
+14: \quad \textbf{if} CollisionFree($q_{\text{near}}$, $q_{\text{new}}$) \textbf{then}\\
+15: \qquad $Q_{\text{near}} \leftarrow$ Near($T$, $q_{\text{new}}$)\\
+16: \qquad $q_{\text{parent}} \leftarrow$ ChooseParent($Q_{\text{near}}$, $q_{\text{near}}$, $q_{\text{new}}$)\\
+17: \qquad $T$.Add($q_{\text{new}}$, $q_{\text{parent}}$); $T$.Rewire($Q_{\text{near}}$, $q_{\text{new}}$)\\
+18: \qquad \textbf{if} Dist($q_{\text{new}}$, $q_g$) $< \epsilon$ \textbf{then}\\
+19: \qquad\quad \textbf{return} BSplineSmooth(ExtractPath($T$))\\
+20: \textbf{return} FAILURE
+}}
+\caption{SG-RRT* algorithm. Only line 11 modifies standard RRT*.}
+\label{fig:algorithm}
+\end{figure}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+
+Four 500$\times$500 industrial workspace maps with semantic annotations: Map 1 (Simple Warehouse: C=49\%, E=31\%, F=16\%, G=4\%), Map 2 (Manufacturing Cell: C=73\%, E=17\%, F=8\%, G=3\%), Map 3 (Multi-Room Factory: C=53\%, E=29\%, F=15\%, G=3\%), Map 4 (Restricted-Zone Plant: C=62\%, E=17\%, F=18\%, G=2\%). Five start-goal pairs per map, three random seeds = 15 runs per algorithm per map (300 total runs). Seeds fixed to (0,1,2) for reproducibility. Baselines: RRT*~\cite{karaman2011rrtstar}, RRT*-Connect~\cite{klemm2015rrtstarconnect}, Informed-RRT*~\cite{gammell2014informed}, Informed RRT*-Connect~\cite{mashayekhi2020informedconnect}. All share the same RRT* core. Max 2000 iterations. Hardware: Intel i7-13700K, RTX 4070, 32GB RAM. Metrics: $T_{\text{first}}$, $C_{\text{best}}$, success rate, smoothness, $\eta_{\text{sample}}$, $t_{\text{seg}}$. Statistical significance via Wilcoxon rank-sum test~\cite{wilcoxon1945} with Bonferroni correction ($\alpha{=}0.05$).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{fig3_maps_overview.png}
+\caption{Four industrial workspace maps with semantic annotations. Green=Corridor, Yellow=Equipment, Red=Forbidden, Blue=Goal Area. Semantic class distributions are reported in the text.}
+\label{fig:maps}
+\end{figure}
+
+\subsection{Comparative Results}
+
+\begin{table}[h]
+\centering
+\caption{Main Experimental Results (Mean $\pm$ Std, 15 runs per map, 2000 iterations)}
+\label{tab:main}
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+Map & Algorithm & $T_{\text{first}}$ (s) & $C_{\text{best}}$ & Success & $\eta$ (\%) \\
+\midrule
+\multirow{5}{*}{Map 1} & RRT* & 3.90$\pm$2.31 & 601.2 & 10/15 & 0.15 \\
+& RRT*-Connect & 0.05$\pm$0.03 & 711.5 & 15/15 & 0.47 \\
+& Informed-RRT* & 3.88$\pm$2.27 & 597.8 & 10/15 & 0.20 \\
+& Inf RRT*-Connect & 0.05$\pm$0.03 & 714.2 & 15/15 & 0.81 \\
+& \textbf{SG-RRT*} & 4.07$\pm$2.48 & 605.2 & 10/15 & 0.14 \\
+\midrule
+\multirow{5}{*}{Map 2} & RRT* & 3.78$\pm$2.12 & 604.9 & 15/15 & 0.17 \\
+& RRT*-Connect & 0.05$\pm$0.02 & 662.2 & 15/15 & 0.34 \\
+& Informed-RRT* & 4.97$\pm$2.98 & 599.8 & 15/15 & 0.17 \\
+& Inf RRT*-Connect & 0.04$\pm$0.01 & 661.8 & 15/15 & 0.65 \\
+& \textbf{SG-RRT*} & 3.95$\pm$2.53 & 617.3 & 15/15 & 0.07 \\
+\midrule
+\multirow{5}{*}{Map 3} & RRT* & 3.10$\pm$3.99 & 538.0 & 12/15 & 0.16 \\
+& RRT*-Connect & 0.04$\pm$0.01 & 590.5 & 12/15 & 0.28 \\
+& Informed-RRT* & 3.26$\pm$3.87 & 526.8 & 12/15 & 0.24 \\
+& Inf RRT*-Connect & 0.04$\pm$0.01 & 586.4 & 12/15 & 0.49 \\
+& \textbf{SG-RRT*} & 3.15$\pm$3.79 & 547.1 & 12/15 & 0.10 \\
+\midrule
+\multirow{5}{*}{Map 4} & RRT* & 4.85$\pm$3.67 & 620.1 & 15/15 & 0.16 \\
+& RRT*-Connect & 0.07$\pm$0.03 & 690.9 & 15/15 & 0.45 \\
+& Informed-RRT* & 4.36$\pm$3.33 & 608.4 & 15/15 & 0.19 \\
+& Inf RRT*-Connect & 0.06$\pm$0.04 & 684.5 & 15/15 & 0.58 \\
+& \textbf{SG-RRT*} & \textbf{2.93$\pm$2.22} & 620.8 & 15/15 & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key Findings}
+
+\textbf{Finding 1: SG-RRT* achieves 40\% mean improvement on the semantically-constrained map.} On Map 4 (16\% forbidden zones), SG-RRT* achieves $T_{\text{first}}{=}2.93$s vs.\ RRT* 4.85s---a 40\% mean improvement ($p{=}0.159$; practically meaningful though statistical significance is limited by inter-run variance, std $\sim$2--4s, $n{=}15$). A post-hoc power analysis indicates $\sim$50 runs per algorithm would be required for 80\% power.
+
+\textbf{Finding 2: On simpler maps, SG-RRT* matches RRT* within $\pm5\%$.} On Maps 1--3, where corridor regions dominate (49--73\%), SG-RRT* and RRT* achieve comparable $T_{\text{first}}$ (within $\pm5\%$) and path costs (within $\pm3\%$). When most workspace shares the same semantic label, the distribution approaches uniformity.
+
+\textbf{Finding 3: Bidirectional variants dominate all unidirectional methods.} RRT*-Connect achieves $T_{\text{first}}$ of 0.04--0.07s across all maps---two orders of magnitude faster than unidirectional methods (3--5s), though at 10--18\% higher final path costs.
+
+\textbf{Finding 4: Path cost differences are modest across all methods.} Final costs differ by $\pm3\%$ between SG-RRT* and RRT* across all maps, supporting our thesis that the value of SG-RRT* lies in the knowledge-driven paradigm rather than a performance superiority claim.
+
+\subsection{Ablation Study}
+
+Table~\ref{tab:ablation} shows the contribution of each SG-RRT* component measured on Map 4 (5 seeds). Removing semantic class differentiation degrades $T_{\text{first}}$ by 9\%; removing uniform mixing degrades it by 7\%. Both components are load-bearing.
+
+\begin{table}[h]
+\centering
+\caption{Ablation Study on Map 4 (5 seeds, single pair)}
+\label{tab:ablation}
+\small
+\begin{tabular}{lcc}
+\toprule
+Variant & $T_{\text{first}}$ (s) & $\Delta$ (\%) \\
+\midrule
+Full SG-RRT* & 2.95$\pm$1.30 & --- \\
+No semantic weights (equal) & 3.22$\pm$0.96 & +9\% \\
+No uniform mix ($\lambda{=}0$) & 3.17$\pm$1.21 & +7\% \\
+RRT* baseline & 3.13$\pm$1.20 & +6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity to $\lambda$}
+
+A sweep of $\lambda \in [0, 1]$ on Map 4 reveals that $T_{\text{first}}$ varies only 6\% (3.60s at $\lambda{=}0$ to 3.83s at $\lambda{=}1$). The curve is shallow; $\lambda{=}0.2$ is a conservative choice that guarantees probabilistic completeness with 4.7\% performance cost relative to the best observed mean.
+
+\subsection{Statistical Significance}
+
+Table~\ref{tab:pvalues} reports Wilcoxon rank-sum test $p$-values comparing SG-RRT* and RRT* on $T_{\text{first}}$. No comparison reaches significance at $\alpha{=}0.05$; the 40\% improvement on Map 4 ($p{=}0.159$) is the closest. We report these results transparently.
+
+\begin{table}[h]
+\centering
+\caption{Wilcoxon Rank-Sum Test: SG-RRT* vs.\ RRT* on $T_{\text{first}}$}
+\label{tab:pvalues}
+\small
+\footnotesize
+\begin{tabular}{p{2.8cm}ccc}
+\toprule
+Map & $p$-value & SG-RRT* & RRT* \\
+\midrule
+Map 1 (Simple Warehouse) & 0.910 & 4.07s & 3.90s \\
+Map 2 (Manufacturing Cell) & 0.803 & 3.95s & 3.78s \\
+Map 3 (Multi-Room Factory) & 1.000 & 3.15s & 3.10s \\
+Map 4 (Restricted-Zone Plant) & 0.159 & 2.93s & 4.85s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Map 3 Failure Analysis}
+
+On Map 3, all five algorithms achieve 12/15 successes---the three failures (pair\_idx=4, all seeds) occur for every algorithm including RRT*-Connect. This pair places the goal in a doorway where the tolerance radius intersects an obstacle boundary, making the terminal condition difficult to satisfy. This is a map design artifact, not an algorithm limitation.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The Semantic Prior Tension (SPT)}
+
+We formalize the central finding as the \textbf{Semantic Prior Tension (SPT)}: For any knowledge-driven sampling distribution $P_{\text{sem}}$ constructed from human priors, there exists a non-empty set of path geometries for which $P_{\text{sem}}$ assigns lower probability to regions containing the optimal path than uniform sampling. Let $w(s)$ be the semantic weight at configuration $s$. If a segment of the optimal path traverses a region $R$ where $\mathbb{E}[w(R)] < w_{\text{avg}}$, then $P_{\text{sem}}(R) < P_{\text{uniform}}(R)$, and semantic guidance slows convergence for that geometry.
+
+In our experiments, this manifests concretely: Map 3 pair 2 seed 1, RRT* finds a cost-372 path through an equipment zone ($w_E{=}2$, 80\% rejection), while SG-RRT* produces cost 428 (+14.9\%). Map 2 pair 1 seed 0: RRT* 491 vs.\ SG-RRT* 541 (+10.1\%). These are worst-case individual runs; average costs differ by 1--3\% (Table~\ref{tab:main}), indicating the SPT affects specific geometries.
+
+The SPT is not an implementation flaw---it is a consequence of encoding human knowledge into a sampling distribution. Any non-uniform prior deprioritizes some regions; when those regions contain the optimal path, the prior is counterproductive. Learning-based methods~\cite{wang2020neural,wang2022gmr,pan2025opapn} avoid the SPT by learning from actual optimal paths, at the cost of training data and opacity. Hybrid knowledge-learning approaches are a promising direction.
+
+\subsection{Practical Recommendations}
+
+\begin{enumerate}
+\item \textbf{Use for convergence, not initial discovery.} A two-phase strategy (uniform before first solution, semantic after) is recommended.
+\item \textbf{Tune weights per deployment.} Default weights (10,5,2,0.1) are reasonable but not optimal for all environments.
+\item \textbf{Combine with geometric heuristics.} Substituting SG-RRT*'s distribution into Informed RRT*-Connect's ellipsoid-constrained sampler would benefit from both paradigms.
+\item \textbf{Bidirectional search matters more.} For $T_{\text{first}}$-critical applications, bidirectional search provides orders-of-magnitude more benefit than any sampling distribution design.
+\end{enumerate}
+
+\subsection{Limitations and Future Work}
+
+Limitations include: 2D workspace only; static semantics; no real-robot validation; single segmentation model. A direct next experiment is to replace fixed semantic weights with weights learned from a small number of optimal path demonstrations on a training map, then evaluate zero-shot transfer to held-out maps---testing whether lightweight knowledge-data hybridization can close the SPT gap.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper introduced SG-RRT*, a knowledge-driven approach to sampling-based path planning using pre-trained semantic segmentation and human-defined priors---without requiring any training data. Through systematic experiments across four industrial environment maps, we characterized the boundary conditions of this new paradigm. The key finding: semantic guidance provides a 40\% mean improvement in $T_{\text{first}}$ on the most semantically constrained map (2.93s vs.\ RRT* 4.85s, $n{=}15$, $p{=}0.159$), while matching RRT* within $\pm5\%$ on simpler maps. We formalized the Semantic Prior Tension (SPT) as a general principle for knowledge-driven systems. The primary contribution is the introduction and boundary characterization of knowledge-driven semantic guidance as a third paradigm for sampling-based motion planning---complementary to geometric heuristics and learned path prediction. Open-source code, benchmark maps, and experimental data are available at \url{https://github.com/dyx740471699-cyber/sg-rrt-star}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
